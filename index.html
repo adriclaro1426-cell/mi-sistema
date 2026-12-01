@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Ventas & POS Pastel</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="vendor/icons/bootstrap-icons.min.css">
+  <script defer src="vendor/jspdf.js"></script>
+  <script defer src="vendor/autotable.js"></script>
+  <link rel="stylesheet" href="css/ticket.css">
+  <script defer src="js/dom.js"></script>
+  <script defer src="js/estado.js"></script>
+  <script defer src="js/inicio.js"></script>
+  <script defer src="js/inventario.js"></script>
+  <script defer src="js/pagos.js"></script>
+  <script defer src="js/punto-de-venta.js"></script>
+  <script defer src="js/reportes.js"></script>
+  <script defer src="js/historial.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body class="bg-pinkPastelBg text-gray-800 font-sans min-h-screen flex flex-col">
+  <!-- PANTALLA DE ACCESO INICIAL AL SISTEMA -->
+  <div id="loginScreen" class="fixed inset-0 bg-pinkPastelBg/95 backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="bg-white p-8 rounded-3xl shadow-xl border border-pinkPastelBorder max-w-sm w-full text-center space-y-4">
+      <div class="w-16 h-16 bg-pinkPastelCard text-pinkPastelText rounded-full flex items-center justify-center mx-auto text-3xl shadow-inner">
+        <i class="bi bi-heart-fill"></i>
+      </div>
+      <div>
+        <h2 class="text-2xl font-bold text-pinkPastelDark">Bienvenido!</h2>
+        <p id="loginIntro" class="text-xs text-gray-500">Ingresa la contraseña para iniciar</p>
+      </div>
+      <form id="loginForm">
+        <input type="password" id="passGeneral" placeholder="Contraseña de acceso" class="w-full p-3 border border-pinkPastelBorder rounded-xl mb-3 text-center focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover bg-pinkPastelBg/50" required>
+        <button type="submit" class="w-full bg-pinkPastelBtn text-pinkPastelDark py-3 rounded-xl font-bold hover:bg-pinkPastelBtnHover hover:text-white transition shadow-sm">
+          Entrar
+        </button>
+      </form>
+      <p id="errorLoginGen" role="alert" class="text-red-500 text-xs hidden font-medium"></p>
+    </div>
+  </div>
+  <!-- NAVEGACIÓN PRINCIPAL (NAVBAR) -->
+  <header class="bg-white/80 backdrop-blur border-b border-pinkPastelBorder sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center flex-wrap gap-2">
+      <div class="flex items-center space-x-2">
+        <div class="w-10 h-10 bg-pinkPastelCard rounded-xl flex items-center justify-center text-pinkPastelText text-xl font-bold shadow-xs">
+          <i class="bi bi-bag-check-fill"></i>
+        </div>
+        <span class="text-xl font-extrabold text-pinkPastelDark tracking-wide">Sistem</span>
+      </div>
+      <nav class="flex flex-wrap gap-1 sm:gap-2 text-sm">
+        <button id="btn-inicio" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 bg-pinkPastelBtn text-pinkPastelDark">
+          <i class="bi bi-house-door"></i> <span>Inicio</span>
+        </button>
+        <button id="btn-pos" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 text-gray-600 hover:bg-pinkPastelCard">
+          <i class="bi bi-cart3"></i> <span>Ventas</span>
+        </button>
+        <button id="btn-deposito" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 text-gray-600 hover:bg-pinkPastelCard">
+          <i class="bi bi-box-seam"></i> <span>Depósito</span>
+        </button>
+        <button id="btn-existencias" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 text-gray-600 hover:bg-pinkPastelCard">
+          <i class="bi bi-eye"></i> <span>Existencias</span>
+        </button>
+        <button id="btn-historial" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 text-gray-600 hover:bg-pinkPastelCard">
+          <i class="bi bi-journal-text"></i> <span>Historial / Cierre</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
+    <!-- 1. SECCIÓN INICIO -->
+    <section id="tab-inicio" class="space-y-6">
+      <div class="bg-white p-6 rounded-3xl border border-pinkPastelBorder shadow-sm">
+        <h3 class="text-lg font-bold text-pinkPastelDark mb-2 flex items-center gap-2">
+          <i class="bi bi-currency-dollar text-pinkPastelText" aria-hidden="true"></i>
+          <label for="tasaDolarInput">Tasa del dólar (Bs por USD)</label>
+        </h3>
+        <p id="tasaOrigen" role="status" class="text-xs text-gray-600 mb-4"></p>
+        <div class="flex flex-wrap gap-3 items-stretch">
+          <input type="number" min="0.01" step="0.01" id="tasaDolarInput" class="w-full sm:w-40 p-3 border border-pinkPastelBorder rounded-xl text-xl font-bold text-gray-700 bg-pinkPastelBg focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover" placeholder="Ej: 0.00">
+          <button type="button" id="guardarTasa" class="border border-pinkPastelBorder text-pinkPastelDark px-4 py-3 rounded-xl font-bold hover:bg-pinkPastelBg transition disabled:opacity-50">
+            Guardar
+          </button>
+          <button type="button" id="consultarTasaBcv" class="bg-pinkPastelBtn text-pinkPastelDark px-4 py-3 rounded-xl font-bold hover:bg-pinkPastelBtnHover hover:text-white transition disabled:opacity-50">
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            <span id="consultarTasaTexto">Actualizar desde el BCV</span>
+          </button>
+        </div>
+      </div>
+      <!-- Tarjetas del Tablero Principal -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-3xl border border-pinkPastelBorder shadow-sm relative overflow-hidden">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Inversión en Inventario</p>
+              <h4 class="text-3xl font-extrabold text-pinkPastelDark mt-2">$<span id="dashInversion">0.00</span></h4>
+            </div>
+            <div class="p-3 bg-pinkPastelCard text-pinkPastelText rounded-2xl text-xl">
+              <i class="bi bi-piggy-bank-fill"></i>
+            </div>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-4 flex items-center gap-1">
+            <i class="bi bi-info-circle"></i> Calculado automáticamente del stock en depósito.
+          </p>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-pinkPastelBorder shadow-sm">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Tasa Actual</p>
+              <h4 class="text-3xl font-extrabold text-gray-800 mt-2"><span id="dashTasa">0.00</span> <span class="text-sm font-normal text-gray-500">Bs/$</span></h4>
+            </div>
+            <div class="p-3 bg-pinkPastelCard text-pinkPastelText rounded-2xl text-xl">
+              <i class="bi bi-arrow-repeat"></i>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white p-6 rounded-3xl border border-pinkPastelBorder shadow-sm">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Ventas Realizadas Hoy</p>
+              <h4 class="text-3xl font-extrabold text-pinkPastelText mt-2">$<span id="dashVentasHoy">0.00</span></h4>
+            </div>
+            <div class="p-3 bg-pinkPastelCard text-pinkPastelText rounded-2xl text-xl">
+              <i class="bi bi-graph-up-arrow"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- 2. SECCIÓN PUNTO DE VENTA (POS) -->
+    <section id="tab-pos" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Columna Izquierda: Lector, Precio Agregado y Tabla de Carrito -->
+      <div class="lg:col-span-2 space-y-4">
+        <!-- Lector de código de barras -->
+        <div class="bg-white p-4 rounded-3xl border border-pinkPastelBorder shadow-sm flex gap-3">
+          <div class="relative flex-1">
+            <i class="bi bi-qr-code-scan absolute left-3 top-3.5 text-pinkPastelText text-lg"></i>
+            <input type="text" id="barcodeReader" placeholder="Escanea código de barras y presiona Enter..." class="w-full pl-10 pr-4 py-3 border border-pinkPastelBorder rounded-xl focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover bg-pinkPastelBg/30 text-sm">
+          </div>
+          <button id="buscarCodigo" aria-label="Buscar código de barras" class="bg-pinkPastelBtn text-pinkPastelDark px-5 py-3 rounded-xl font-bold hover:bg-pinkPastelBtnHover hover:text-white transition">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+        <!-- Botón Precio Agregado -->
+        <div class="bg-white p-4 rounded-3xl border border-pinkPastelBorder shadow-sm flex justify-between items-center">
+          <span class="font-bold text-gray-700 text-sm flex items-center gap-2">
+            <i class="bi bi-plus-square text-pinkPastelText"></i> Precio Agregado
+          </span>
+          <button id="abrirPrecioAgregado" class="bg-pinkPastelBtn text-pinkPastelDark font-bold px-4 py-2 rounded-xl text-xs hover:bg-pinkPastelBtnHover hover:text-white transition flex items-center gap-1 shadow-xs">
+            <i class="bi bi-plus-circle-fill"></i> Agregar
+          </button>
+        </div>
+        <!-- Carrito de Venta -->
+        <div class="bg-white rounded-3xl border border-pinkPastelBorder shadow-sm overflow-hidden">
+          <div class="p-4 bg-pinkPastelCard/40 border-b border-pinkPastelBorder font-bold text-pinkPastelDark text-sm">
+            Productos en el Ticket
+          </div>
+          <div class="max-h-[360px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-pinkPastelBg text-pinkPastelDark text-xs uppercase font-bold sticky top-0 border-b border-pinkPastelBorder">
+                <tr>
+                  <th class="p-3">Producto</th>
+                  <th class="p-3 text-center">Cant.</th>
+                  <th class="p-3 text-right">Precio ($)</th>
+                  <th class="p-3 text-right">Total ($)</th>
+                  <th class="p-3 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="carritoBody" class="divide-y divide-pinkPastelBorder/50 text-sm">
+                <!-- Se renderiza con JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- Columna Derecha: Cobro y Métodos de Pago -->
+      <div class="bg-white p-6 rounded-3xl border border-pinkPastelBorder shadow-sm flex flex-col justify-between space-y-6">
+        <div class="space-y-4">
+          <h3 class="text-lg font-bold text-pinkPastelDark border-b border-pinkPastelBorder pb-3">Resumen de Venta</h3>
+          <!-- Datos del Cliente (Para el Ticket) -->
+          <div>
+            <label class="text-xs text-gray-500 font-semibold mb-1 block">Nombre del Cliente (Opcional)</label>
+            <input type="text" id="clienteNombre" placeholder="Ej: 00000" class="w-full p-2.5 border border-pinkPastelBorder rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover">
+          </div>
+          <!-- Total e Importe -->
+          <div class="p-4 bg-pinkPastelBg rounded-2xl border border-pinkPastelBorder space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-600 text-sm font-semibold">Total USD:</span>
+              <span class="text-2xl font-extrabold text-pinkPastelText">$<span id="posTotalUSD">0.00</span></span>
+            </div>
+            <div class="flex justify-between items-center border-t border-pinkPastelBorder/60 pt-2">
+              <span class="text-gray-500 text-xs">Total Bolívares:</span>
+              <span class="text-lg font-bold text-gray-700"><span id="posTotalBS">0.00</span> Bs</span>
+            </div>
+          </div>
+          <!-- Selección de Método de Pago -->
+          <div class="space-y-3">
+            <label class="block text-xs font-bold text-gray-700 uppercase">Método de Pago:</label>
+            <select id="metodoPagoSelect" class="w-full p-3 border border-pinkPastelBorder rounded-xl bg-white font-semibold text-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover">
+              <option value="pago_movil">Pago Móvil</option>
+              <option value="punto">Punto de Venta</option>
+              <option value="efectivo_bs">Efectivo Bs</option>
+              <option value="efectivo_usd">Efectivo $</option>
+              <option value="mixto">Pago Mixto</option>
+            </select>
+            <!-- Despliegue de Pagos Mixtos -->
+            <div id="panelPagoMixto" class="hidden p-3 bg-pinkPastelBg rounded-2xl border border-pinkPastelBorder space-y-2 text-xs">
+              <p class="font-bold text-pinkPastelDark mb-2">Ingresa montos parciales:</p>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-gray-500">Pago Móvil (Bs)</label>
+                  <input type="number" step="0.01" id="mPagoMovil" class="w-full p-2 border border-pinkPastelBorder rounded-lg" placeholder="0.00">
+                </div>
+                <div>
+                  <label class="text-gray-500">Punto de Venta (Bs)</label>
+                  <input type="number" step="0.01" id="mPunto" class="w-full p-2 border border-pinkPastelBorder rounded-lg" placeholder="0.00">
+                </div>
+                <div>
+                  <label class="text-gray-500">Efectivo (Bs)</label>
+                  <input type="number" step="0.01" id="mEfecBS" class="w-full p-2 border border-pinkPastelBorder rounded-lg" placeholder="0.00">
+                </div>
+                <div>
+                  <label class="text-gray-500">Efectivo ($)</label>
+                  <input type="number" step="0.01" id="mEfecUSD" class="w-full p-2 border border-pinkPastelBorder rounded-lg" placeholder="0.00">
+                </div>
+              </div>
+            </div>
+            <div class="text-xs space-y-1 p-3 bg-white rounded-xl border border-pinkPastelBorder">
+              <div class="flex justify-between text-gray-500">
+                <span>Monto Recibido ($):</span>
+                <span class="font-bold text-gray-700">$<span id="montoRecibidoUSD">0.00</span></span>
+              </div>
+              <div class="flex justify-between text-gray-500">
+                <span>Resta / Cambio ($):</span>
+                <span class="font-bold text-pinkPastelText">$<span id="montoRestanteUSD">0.00</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button id="registrarVenta" class="w-full bg-pinkPastelBtn text-pinkPastelDark font-extrabold py-3.5 rounded-2xl shadow-sm hover:bg-pinkPastelBtnHover hover:text-white transition flex justify-center items-center gap-2 text-base">
+          <i class="bi bi-check-circle-fill"></i> REGISTRAR VENTA
+        </button>
+      </div>
+    </section>
+    <!-- 3. SECCIÓN DEPÓSITO -->
+    <section id="tab-deposito" class="hidden space-y-6">
+      <!-- Formulario de Entrada / Edición de Producto -->
+      <div class="bg-white p-6 rounded-3xl border border-pinkPastelBorder shadow-sm">
+        <h3 class="text-lg font-bold text-pinkPastelDark mb-4 flex items-center gap-2">
+          <i class="bi bi-pencil-square text-pinkPastelText"></i> Registrar o Editar Producto
+        </h3>
+        <form id="prodForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div>
+            <label class="text-xs text-gray-500 font-bold block mb-1">Código de Barra</label>
+            <input type="text" id="pCodigo" required class="w-full p-2.5 border border-pinkPastelBorder rounded-xl focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover text-sm">
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-bold block mb-1">Nombre del Producto</label>
+            <input type="text" id="pNombre" required class="w-full p-2.5 border border-pinkPastelBorder rounded-xl focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover text-sm">
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-bold block mb-1">Precio USD ($)</label>
+            <input type="number" step="0.01" id="pPrecioUSD" required class="w-full p-2.5 border border-pinkPastelBorder rounded-xl focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover text-sm">
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-bold block mb-1">Precio Bs (Reconversión)</label>
+            <input type="text" id="pPrecioBS" readonly class="w-full p-2.5 border border-gray-100 bg-pinkPastelBg/40 text-gray-500 rounded-xl text-sm font-semibold">
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 font-bold block mb-1">Stock / Cantidad</label>
+            <input type="number" id="pStock" required class="w-full p-2.5 border border-pinkPastelBorder rounded-xl focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover text-sm">
+          </div>
+          <div class="lg:col-span-5 flex justify-end gap-2 mt-2">
+            <button type="button" id="limpiarProducto" class="px-5 py-2.5 text-xs font-bold text-gray-500 bg-gray-100 rounded-xl hover:bg-gray-200">Limpiar</button>
+            <button type="submit" class="px-6 py-2.5 bg-pinkPastelBtn text-pinkPastelDark text-xs font-extrabold rounded-xl hover:bg-pinkPastelBtnHover hover:text-white transition">Guardar en Depósito</button>
+          </div>
+        </form>
+      </div>
+      <!-- Tabla de Productos Reales Registrados -->
+      <div class="bg-white rounded-3xl border border-pinkPastelBorder shadow-sm overflow-hidden">
+        <div class="p-4 bg-pinkPastelCard/40 border-b border-pinkPastelBorder font-bold text-pinkPastelDark text-sm flex justify-between items-center">
+          <span>Productos Almacenados en Inventario</span>
+          <span class="text-xs font-normal text-gray-500">Permite editar precios y cantidades libremente</span>
+        </div>
+        <div class="max-h-[400px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-pinkPastelBg text-pinkPastelDark text-xs uppercase font-bold sticky top-0 border-b border-pinkPastelBorder">
+              <tr>
+                <th class="p-3">Código</th>
+                <th class="p-3">Producto</th>
+                <th class="p-3">Precio ($)</th>
+                <th class="p-3">Precio (Bs)</th>
+                <th class="p-3">Stock</th>
+                <th class="p-3 text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="depositoTableBody" class="divide-y divide-pinkPastelBorder/50 text-sm">
+              <!-- Render de productos reales -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- 4. SECCIÓN EXISTENCIAS -->
+    <section id="tab-existencias" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-3xl border border-pinkPastelBorder shadow-sm">
+        <div class="relative">
+          <i class="bi bi-search absolute left-3 top-3.5 text-gray-400"></i>
+          <input type="text" id="searchStock" placeholder="Buscar por código o nombre del producto..." class="w-full pl-10 pr-4 py-3 border border-pinkPastelBorder rounded-xl focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover text-sm bg-pinkPastelBg/30">
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl border border-pinkPastelBorder shadow-sm overflow-hidden">
+        <div class="max-h-[500px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-pinkPastelBg text-pinkPastelDark text-xs uppercase font-bold sticky top-0 border-b border-pinkPastelBorder">
+              <tr>
+                <th class="p-3">Código</th>
+                <th class="p-3">Producto</th>
+                <th class="p-3 text-center">Stock Disponible</th>
+                <th class="p-3 text-right">Precio USD ($)</th>
+                <th class="p-3 text-right">Precio Bs</th>
+              </tr>
+            </thead>
+            <tbody id="existenciasBody" class="divide-y divide-pinkPastelBorder/50 text-sm">
+              <!-- JS Render -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- 5. SECCIÓN HISTORIAL Y CIERRE -->
+    <section id="tab-historial" class="hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl border border-pinkPastelBorder shadow-sm flex flex-wrap gap-4 justify-between items-center">
+        <div class="flex items-center gap-3">
+          <label class="font-bold text-pinkPastelDark text-sm">Filtrar por Fecha:</label>
+          <input type="date" id="filtroFecha" class="p-2.5 border border-pinkPastelBorder rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover bg-pinkPastelBg/40">
+        </div>
+        <button id="descargarCierre" class="bg-pinkPastelBtn text-pinkPastelDark px-5 py-2.5 rounded-xl font-bold hover:bg-pinkPastelBtnHover hover:text-white transition text-xs flex items-center gap-2">
+          <i class="bi bi-file-earmark-pdf-fill"></i> Descargar Reporte Cierre PDF
+        </button>
+      </div>
+      <!-- Sumas totales por método de pago del día filtrado -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-pinkPastelBorder">
+          <p class="text-xs text-gray-400 font-semibold uppercase">Pago Móvil</p>
+          <p class="text-lg font-extrabold text-gray-800 mt-1"><span id="sumPagoMovil">0.00</span> Bs</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-pinkPastelBorder">
+          <p class="text-xs text-gray-400 font-semibold uppercase">Punto de Venta</p>
+          <p class="text-lg font-extrabold text-gray-800 mt-1"><span id="sumPunto">0.00</span> Bs</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-pinkPastelBorder">
+          <p class="text-xs text-gray-400 font-semibold uppercase">Efectivo Bs</p>
+          <p class="text-lg font-extrabold text-gray-800 mt-1"><span id="sumEfectivoBS">0.00</span> Bs</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-pinkPastelBorder">
+          <p class="text-xs text-gray-400 font-semibold uppercase">Efectivo USD</p>
+          <p class="text-lg font-extrabold text-pinkPastelText mt-1">$<span id="sumEfectivoUSD">0.00</span></p>
+        </div>
+      </div>
+      <!-- Tabla Historial -->
+      <div class="bg-white rounded-3xl border border-pinkPastelBorder shadow-sm overflow-hidden">
+        <div class="max-h-[400px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-pinkPastelBg text-pinkPastelDark text-xs uppercase font-bold sticky top-0 border-b border-pinkPastelBorder">
+              <tr>
+                <th class="p-3">N° Control</th>
+                <th class="p-3">Hora</th>
+                <th class="p-3">Cliente</th>
+                <th class="p-3">Total ($)</th>
+                <th class="p-3">Detalle Pagos</th>
+                <th class="p-3 text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="historialBody" class="divide-y divide-pinkPastelBorder/50 text-sm">
+              <!-- JS Render -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- MODAL DE ACCESO AL DEPÓSITO -->
+  <div id="modalClaveDeposito" class="fixed inset-0 bg-black/30 backdrop-blur-xs hidden flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-3xl max-w-xs w-full text-center space-y-4 border border-pinkPastelBorder shadow-2xl">
+      <div class="w-12 h-12 bg-pinkPastelCard text-pinkPastelText rounded-full flex items-center justify-center mx-auto text-xl">
+        <i class="bi bi-shield-lock-fill"></i>
+      </div>
+      <div>
+        <h3 class="font-bold text-pinkPastelDark">Acceso al Depósito</h3>
+        <p class="text-xs text-gray-400">Ingresa la clave autorizada</p>
+      </div>
+      <input type="password" id="passDeposito" placeholder="Clave" class="w-full p-2.5 border border-pinkPastelBorder rounded-xl text-center focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover">
+      <div class="flex gap-2">
+        <button id="cancelarDeposito" class="w-1/2 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-xl">Cancelar</button>
+        <button id="ingresarDeposito" class="w-1/2 py-2 text-xs font-bold text-pinkPastelDark bg-pinkPastelBtn rounded-xl hover:bg-pinkPastelBtnHover hover:text-white">Ingresar</button>
+      </div>
+      <p id="errorPassDep" role="alert" class="text-red-500 text-xs hidden"></p>
+    </div>
+  </div>
+  <!-- MODAL DE PRECIO AGREGADO -->
+  <div id="modalPrecioAgregado" class="fixed inset-0 bg-black/30 backdrop-blur-xs hidden flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-3xl max-w-sm w-full space-y-4 border border-pinkPastelBorder shadow-xl">
+      <h3 class="font-bold text-pinkPastelDark text-base border-b border-pinkPastelBorder pb-2">Agregar Precio Agregado</h3>
+      <div>
+        <label class="text-xs text-gray-500 font-semibold block mb-1">Concepto / Nombre</label>
+        <input type="text" id="paNombre" class="w-full p-2.5 border border-pinkPastelBorder rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover">
+      </div>
+      <div>
+        <label class="text-xs text-gray-500 font-semibold block mb-1">Precio en Dólares ($)</label>
+        <input type="number" step="0.01" id="paMonto" class="w-full p-2.5 border border-pinkPastelBorder rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pinkPastelBtnHover">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelarPrecioAgregado" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-xl">Cancelar</button>
+        <button id="agregarPrecio" class="px-5 py-2 text-xs font-bold text-pinkPastelDark bg-pinkPastelBtn rounded-xl hover:bg-pinkPastelBtnHover hover:text-white">Añadir al Ticket</button>
+      </div>
+    </div>
+  </div>
+  <!-- Ticket visible en impresión -->
+  <output id="avisoPos" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-pinkPastelBorder bg-white p-3 text-sm shadow-md"></output>
+  <div id="ticketPrintArea">
+    <div class="ticket-encabezado">
+      <h2>Sistem</h2>
+      <p>CONTROL INTERNO</p>
+      <p id="tFechaHora"></p>
+    </div>
+    <div class="ticket-cliente">
+      <strong>CLIENTE: <span id="tCliente">GENERAL</span></strong>
+    </div>
+    <div id="tItemsList" class="ticket-items"></div>
+    <div class="ticket-total">
+      TOTAL: $<span id="tTotalUSD">0.00</span> USD
+    </div>
+    <div class="ticket-pie">
+      <p>ESTE TICKET REPRESENTA UNA DEUDA PENDIENTE.</p>
+      <p><strong>¡GRACIAS POR SU COMPRA!</strong></p>
+    </div>
+  </div>
+</body>
+</html>

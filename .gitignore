@@ -1,0 +1,32 @@
+# Dependencias y archivos generados.
+node_modules/
+/css/app.css
+coverage/
+
+# Credenciales y configuración local.
+.env
+.env.*
+!/.env.example
+.npmrc
+*.key
+*.pem
+*.pfx
+
+# Datos de caja, respaldos y exportaciones.
+/data/
+/backups/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.bak
+pos-legado*.json
+Cierre_Caja_Sistem_*.pdf
+
+# Logs y archivos del sistema.
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store
